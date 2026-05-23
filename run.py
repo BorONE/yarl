@@ -82,7 +82,8 @@ class Yarl():
         self._msg(f'connect to http://localhost:{port}')
 
         try:
-            subprocess.run(f'go run cmd/server/main.go --port {backend_port}', shell=True, cwd='backend')
+            subprocess.run(f'go build -o bin cmd/server/main.go', shell=True, cwd='backend')
+            subprocess.run(f'backend/bin --port {backend_port}', shell=True)
         except KeyboardInterrupt:
             pass
 

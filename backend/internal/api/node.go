@@ -10,6 +10,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"yarl/internal/app"
 	"yarl/internal/graph"
 	"yarl/internal/util"
 
@@ -152,7 +153,7 @@ func (s ImplementedNodeServer) Delete(ctx context.Context, id *NodeIdentifier) (
 func (s ImplementedNodeServer) GetLaunches(ctx context.Context, id *NodeIdentifier) (*Launches, error) {
 	log.Printf("running node{%v}.GetLaunches()\n", prototext.MarshalOptions{}.Format(id))
 
-	dirEntries, err := os.ReadDir(graph.YARL_ROOT)
+	dirEntries, err := os.ReadDir(app.Yarl.Nodes)
 	if err != nil {
 		return nil, util.GrpcError(fmt.Errorf("readdir failed: %v", err))
 	}
@@ -165,7 +166,7 @@ func (s ImplementedNodeServer) GetLaunches(ctx context.Context, id *NodeIdentifi
 		}
 	}
 
-	selectedPath := path.Join(graph.YARL_ROOT, fmt.Sprint(id.GetId()))
+	selectedPath := path.Join(app.Yarl.Nodes, fmt.Sprint(id.GetId()))
 	if path, err := os.Readlink(selectedPath); err == nil {
 		path = filepath.Base(path)
 		launches.SelectedLaunch = &path
@@ -181,16 +182,15 @@ func (s ImplementedNodeServer) GetLaunches(ctx context.Context, id *NodeIdentifi
 func (s ImplementedNodeServer) ChooseLaunch(ctx context.Context, choice *LaunchChoice) (*Nothing, error) {
 	log.Printf("running node{%v}.ChooseLaunch()\n", prototext.MarshalOptions{}.Format(choice))
 
-	nodeDir := path.Join(graph.YARL_ROOT, fmt.Sprint(choice.GetId()))
+	nodeDir := path.Join(app.Yarl.Nodes, fmt.Sprint(choice.GetId()))
 	err := os.RemoveAll(nodeDir)
 	if err != nil {
 		return nil, util.GrpcError(fmt.Errorf("removeall %v failed: %v", nodeDir, err))
 	}
 
-	launchDir := path.Join(graph.YARL_ROOT, choice.GetLaunch())
-	err = os.Symlink(launchDir, nodeDir)
+	err = os.Symlink(choice.GetLaunch(), nodeDir)
 	if err != nil {
-		return nil, util.GrpcError(fmt.Errorf("symlink %v %v failed: %v", launchDir, nodeDir, err))
+		return nil, util.GrpcError(fmt.Errorf("symlink %v %v failed: %v", choice.GetLaunch(), nodeDir, err))
 	}
 
 	triggerInputChange := func(node *graph.Node) error {
