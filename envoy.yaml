@@ -8,7 +8,7 @@ static_resources:
   - connect_timeout: 0.25s
     lb_policy: ROUND_ROBIN
     load_assignment:
-      cluster_name: time_service_route
+      cluster_name: backend
       endpoints:
       - lb_endpoints:
         - endpoint:
@@ -16,13 +16,26 @@ static_resources:
               socket_address:
                 address: host.docker.internal
                 port_value: 8250
-    name: time_service
+    name: backend
     type: LOGICAL_DNS
     typed_extension_protocol_options:
       envoy.extensions.upstreams.http.v3.HttpProtocolOptions:
         '@type': type.googleapis.com/envoy.extensions.upstreams.http.v3.HttpProtocolOptions
         explicit_http_config:
           http2_protocol_options: {}
+  - connect_timeout: 0.25s
+    lb_policy: ROUND_ROBIN
+    load_assignment:
+      cluster_name: frontend
+      endpoints:
+      - lb_endpoints:
+        - endpoint:
+            address:
+              socket_address:
+                address: frontend
+                port_value: 80
+    name: frontend
+    type: LOGICAL_DNS
   listeners:
   - address:
       socket_address:
@@ -52,10 +65,14 @@ static_resources:
               name: local_service
               routes:
               - match:
+                  prefix: /api.
+                route:
+                  cluster: backend
+                  max_grpc_timeout: 0s
+              - match:
                   prefix: /
                 route:
-                  cluster: time_service
-                  max_grpc_timeout: 0s
+                  cluster: frontend
               typed_per_filter_config:
                 envoy.filters.http.cors:
                   '@type': type.googleapis.com/envoy.extensions.filters.http.cors.v3.CorsPolicy

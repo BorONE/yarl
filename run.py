@@ -57,11 +57,10 @@ class Yarl():
         with open(path, 'w') as file:
             yaml.dump(config, file)
 
-    def run(self, local_port=8000, local=False):
+    def run(self, port=8080, local=False):
         backend_port = find_free_port('yarl-backend')
-        proxy_port = 8080 if local else find_free_port('yarl-proxy')
-        frontend_port = 8000 if local else find_free_port('yarl-frontend')
-        
+        proxy_port = port if local else find_free_port('yarl-proxy')
+
         self._patch_config('envoy.yaml', {
             ('static_resources', 'clusters', 0, 'load_assignment', 'endpoints', 0, 'lb_endpoints', 0, 'endpoint', 'address', 'socket_address'): {
                 'address': 'host.docker.internal',
@@ -70,9 +69,6 @@ class Yarl():
         })
 
         self._patch_config('compose.yaml', {
-            ('services', 'frontend', 'ports'): [
-                f'{frontend_port}:80'
-            ],
             ('services', 'envoy', 'ports'): [
                 f'{proxy_port}:8080'
             ],
@@ -80,12 +76,10 @@ class Yarl():
 
         self.docker.compose_up()
 
-        if local:
-            self.msg(f'connect to http://localhost:{local_port}')
-        else:
-            self.msg('forward ports on your local machine via')
-            print(f'  ssh -L {local_port}:localhost:{frontend_port} -L 8080:localhost:{proxy_port} {socket.getfqdn()}')
-            self.msg(f'then connect to http://localhost:{local_port}')
+        if not local:
+            self._msg('forward the proxy port on your local machine via')
+            print(f'  ssh -L {port}:localhost:{proxy_port} {socket.getfqdn()}')
+        self._msg(f'connect to http://localhost:{port}')
 
         try:
             subprocess.run(f'go run cmd/server/main.go --port {backend_port}', shell=True, cwd='backend')
@@ -94,7 +88,7 @@ class Yarl():
 
         self.docker.compose_down()
 
-    def msg(self, text):
+    def _msg(self, text):
         print('\033[0;1m' + text + '\033[0m')
 
 
