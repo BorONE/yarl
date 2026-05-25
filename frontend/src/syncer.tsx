@@ -23,6 +23,11 @@ export class Syncer {
   setNodes: React.Dispatch<React.SetStateAction<Node[]>> = nds => nds
   setEdges: React.Dispatch<React.SetStateAction<Edge[]>> = eds => eds
 
+  reset() {
+    this.state = SyncerState.init
+    this.initialGraph = { nodes: [], edges: [] }
+  }
+
   async sync() {
     try {
       for await (const update of client.graph.sync({})) {
@@ -39,6 +44,7 @@ export class Syncer {
       console.error('sync::exception', err)
       toast(`Sync exception`, { description: `${err}` })
     }
+    console.log('sync::done')
   }
 
   handleInit(update: config.SyncResponse) {
