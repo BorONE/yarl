@@ -14,7 +14,6 @@ type App struct {
 var Yarl = NewApp(".yarl")
 
 func NewApp(root string) App {
-	println("newapp ", root)
 	return App{
 		Root:  root,
 		Nodes: path.Join(root, "nodes"),
@@ -22,7 +21,6 @@ func NewApp(root string) App {
 }
 
 func (app *App) Init() {
-	println(app.Nodes)
 	err := os.MkdirAll(app.Nodes, 0777)
 	if err != nil {
 		log.Panicln("failed to init app:", err)
