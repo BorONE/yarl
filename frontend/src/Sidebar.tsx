@@ -197,8 +197,8 @@ export default ({ nodes, setNodes } : { nodes: Node[], setNodes: (value: React.S
             onChange={onNameChange}
             placeholder={`${jobType} #${config.Id}`}
             value={config.Name}
-            style={{ fontSize: 20 }}
-            className='grid w-full items-center gap-3 -border file:font-medium NodeName'
+            style={{ fontSize: 20, marginBottom: 10 }}
+            className='grid w-full items-center gap-3 -border file:font-medium hiding-input'
         />
 
         <Separator/>
