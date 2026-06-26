@@ -263,22 +263,26 @@ textarea {
   padding: 10px;
 }
 
-.NodeName {
-  margin-bottom: 10px;
+.hiding-input {
   border: 1px solid var(--border);
+  background-color: transparent;
 }
 
-.NodeName:not(:hover) {
+.hiding-input:not(:hover) {
   border: none;
 }
 
-.NodeName:hover {
+.hiding-input:hover {
   position: relative;
   left: -1px;
 }
 
-.NodeName:focus {
+.hiding-input:focus {
   position: relative;
   left: -1px;
   border: 1px solid var(--sidebar-ring);
+}
+
+.io-button {
+  color: var(--muted-foreground);
 }

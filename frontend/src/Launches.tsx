@@ -62,7 +62,6 @@ export default ({ selectedNode, onChange } : { selectedNode: Node, onChange: (po
     const onInputLimitChange = (event: React.ChangeEvent<HTMLInputElement>) => {
         try {
             const parsed = Number(event.target.value)
-            console.log(event.target.value, parsed)
             if (parsed < 0 || parsed >= 2 ** 31 ) {
                 throw Error("invalid range")
             }

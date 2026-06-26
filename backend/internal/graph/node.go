@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"yarl/internal/app"
 	"yarl/internal/job"
 	"yarl/internal/util"
 
@@ -82,15 +83,13 @@ func (node *Node) Run() error {
 	return nil
 }
 
-const YARL_ROOT = "/home/bor1-ss/.yarl/nodes"
-
 func (node *Node) applyLaunchesPolicy() error {
 	limit := node.Config.LaunchesPolicy.GetLimit()
 	if limit == 0 {
 		return nil
 	}
 
-	dirEntries, err := os.ReadDir(YARL_ROOT)
+	dirEntries, err := os.ReadDir(app.Yarl.Nodes)
 	if err != nil {
 		return err
 	}
@@ -106,7 +105,7 @@ func (node *Node) applyLaunchesPolicy() error {
 	toDelete := len(nodeLaunches) + 1 - int(limit)
 	if toDelete > 0 {
 		for _, path := range nodeLaunches[:toDelete] {
-			err := os.RemoveAll(filepath.Join(YARL_ROOT, path))
+			err := os.RemoveAll(filepath.Join(app.Yarl.Nodes, path))
 			if err != nil {
 				return err
 			}
@@ -127,8 +126,9 @@ func (node *Node) prepareRunContext() (*job.RunContext, error) {
 		return nil, fmt.Errorf("reset failed: %v", err)
 	}
 
-	launchDir := path.Join(YARL_ROOT, fmt.Sprintf("%v-%v", node.Config.GetId(), time.Now().Format("20060102-150405")))
-	nodeDir := path.Join(YARL_ROOT, fmt.Sprint(node.Config.GetId()))
+	launchName := fmt.Sprintf("%v-%v", node.Config.GetId(), time.Now().Format("20060102-150405"))
+	launchDir := path.Join(app.Yarl.Nodes, launchName)
+	nodeDir := path.Join(app.Yarl.Nodes, fmt.Sprint(node.Config.GetId()))
 
 	ctx := &job.RunContext{Dir: nodeDir}
 
@@ -137,9 +137,9 @@ func (node *Node) prepareRunContext() (*job.RunContext, error) {
 		return nil, fmt.Errorf("mkdir failed: %v", err)
 	}
 
-	err = os.Symlink(launchDir, nodeDir)
+	err = os.Symlink(launchName, nodeDir)
 	if err != nil {
-		return nil, fmt.Errorf("symlink %v %v failed: %v", launchDir, nodeDir, err)
+		return nil, fmt.Errorf("symlink %v %v failed: %v", launchName, nodeDir, err)
 	}
 
 	for inputPort0Indexed, input := range node.Config.Inputs {
@@ -204,7 +204,7 @@ func getIOPath(nodes map[NodeId]*Node, nodeId NodeId, port uint64, ioType IOType
 	if port-1 >= uint64(len(io)) {
 		return "", fmt.Errorf("invalid port=%v (1-indexed) for %v=%v with len=%v", port, ioType.String(), io, len(io))
 	}
-	return path.Join(YARL_ROOT, fmt.Sprint(node.Config.GetId()), io[port-1]), nil
+	return path.Join(app.Yarl.Nodes, fmt.Sprint(node.Config.GetId()), io[port-1]), nil
 }
 
 func copyEdge(edge *EdgeConfig, nodes map[NodeId]*Node) error {
@@ -232,7 +232,7 @@ func copyEdge(edge *EdgeConfig, nodes map[NodeId]*Node) error {
 }
 
 func (node *Node) resetRunContext() error {
-	nodeDir := path.Join(YARL_ROOT, fmt.Sprint(node.Config.GetId()))
+	nodeDir := path.Join(app.Yarl.Nodes, fmt.Sprint(node.Config.GetId()))
 	return os.RemoveAll(nodeDir)
 }
 

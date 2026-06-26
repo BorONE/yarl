@@ -88,7 +88,6 @@ export default memo(({ data } : { data: NodeData }) => {
         if (isLaunchSelected != newIsLaunchSelected) {
             setIsLaunchSelected(newIsLaunchSelected)
         }
-        console.log(msg, isLaunchSelected, data.state)
     }
     useEffect(() => {
         updateIsLaunchSelected()

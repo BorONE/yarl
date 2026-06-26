@@ -4,6 +4,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { Label } from './components/ui/label';
 import type { NodeState } from "./gen/internal/graph/config_pb";
 import type { Node } from "./JobNode";
+import { Tooltip, TooltipContent, TooltipTrigger } from "./components/ui/tooltip";
 
 
 function AreArtsEqual(a: {[key: string]: string}, b: {[key: string]: string}) {
@@ -28,6 +29,14 @@ const getToday = () => {
     m = m.length == 1 ? '0' + m : m;
     d = d.length == 1 ? '0' + d : d;
     return `${y}-${m}-${d}`
+}
+
+function calcArtsSize(arts: {[key: string]: string}) {
+    var size = 0
+    for (const key of Object.keys(arts)) {
+        size += key.length + arts[key].length
+    }
+    return size
 }
 
 const renderTime = (key: string, value: string) => {
@@ -55,19 +64,44 @@ export default ({ selectedNode } : { selectedNode: Node }) => {
         alreadyUpdatingRef.current = false
     }
 
+    const [lastArtsSize, setLastArtsSize] = useState(0)
+
+    const state : NodeState = selectedNode.data.state
+
     const update = async () => {
         const msg = await client.node.collectArts({Id: selectedNode.data.id})
         if (!AreArtsEqual(arts, msg.Arts)) {
             setArts(msg.Arts)
+            setLastArtsSize(calcArtsSize(msg.Arts))
         }
 
-        const state : NodeState = selectedNode.data.state
         if (state.State.case == 'InProgress') {
             delayForceUpdate({ delayMs: 1000 })
         }
     }
 
-    update()
+    var header = null
+    const maxUpdatableSize = 1 * 2**10 * 2**10;
+    if (state.State.case == 'InProgress' && lastArtsSize > maxUpdatableSize) {
+        header = <div>
+            <Tooltip>
+                <TooltipTrigger
+                    onClick={() => update()}
+                    className=
+                    // TODO make proper button mimic
+                    "border inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 bg-secondary text-secondary-foreground hover:bg-secondary/80 h-9 px-4 py-2 has-[>svg]:px-3"
+                    style={{margin: 2}}
+                >
+                    Update
+                </TooltipTrigger>
+                <TooltipContent>
+                    <p>Autoupdate is disabled since last update was too big</p>
+                </TooltipContent>
+            </Tooltip>
+        </div>
+    } else {
+        update()
+    }
 
     const content = [
         "started_at" in arts ? renderTime("started", arts.started_at) : undefined,
@@ -77,5 +111,8 @@ export default ({ selectedNode } : { selectedNode: Node }) => {
         "stderr" in arts ? renderStream("stderr", arts.stderr) : undefined,
     ].filter((el) => typeof el != "undefined")
 
-    return <>{content.map((item, i) => <div key={i}>{item}</div>)}</>
+    return <>
+        {header}
+        {content.map((item, i) => <div key={i}>{item}</div>)}
+    </>
 }

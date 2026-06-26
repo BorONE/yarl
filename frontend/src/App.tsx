@@ -113,6 +113,7 @@ function InternalFlow() {
   const [isDesynced, setIsDesynced] = useState(false);
   const resync = async () => {
     setIsDesynced(false)
+    syncer.reset()
     await syncer.sync()
     setIsDesynced(true)
   }
@@ -335,7 +336,7 @@ function InternalFlow() {
   </ReactFlow>
 
   var graphPathRef = useRef<HTMLInputElement>(null)
-  const loadGraph = () => client.graph.load({Path: graphPathRef.current?.value})
+  const loadGraph = () => client.graph.load({Path: graphPathRef.current?.value}).then(resync)
   
 	const [selectedDialog, selectDialog] = useState(DialogType.None)
 

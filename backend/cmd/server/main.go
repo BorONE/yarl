@@ -9,13 +9,17 @@ import (
 	"os/signal"
 
 	"yarl/internal/api"
+	"yarl/internal/app"
 	_ "yarl/internal/job/register"
 )
 
 var port = flag.Int("port", 9000, "Port for runner to listen to")
 
 func main() {
+	flag.Func("root", "Set yarl root", func(root string) error { app.Yarl = app.NewApp(root); return nil })
 	flag.Parse()
+
+	app.Yarl.Init()
 
 	address := fmt.Sprintf(":%v", *port)
 	lis, err := net.Listen("tcp", address)
