@@ -74,6 +74,7 @@ func (s ImplementedGraphServer) Sync(_ *Nothing, stream grpc.ServerStreamingServ
 
 	log.Println("streaming Sync() update")
 	for {
+		log.Println("sync: graph=", s.graph)
 		select {
 		case <-stream.Context().Done():
 			log.Println("streaming Sync() stream context done:", stream.Context().Err())

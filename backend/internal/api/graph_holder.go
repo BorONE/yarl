@@ -18,6 +18,12 @@ type GraphHolder struct {
 	CurrentPath string
 }
 
+func (holder *GraphHolder) Recover(config *graph.Config, state map[graph.NodeId]*graph.NodeState) error {
+	holder.ctx, holder.cancel = context.WithCancel(context.Background())
+	holder.Graph = graph.NewGraph(config, state, holder.ctx)
+	return nil
+}
+
 func (holder *GraphHolder) New(ctx context.Context) error {
 	holder.resetGraph(&graph.Config{})
 	holder.CurrentPath = "yarl.proto.txt"
@@ -75,7 +81,7 @@ func (holder *GraphHolder) resetGraph(config *graph.Config) {
 		holder.cancel()
 	}
 	holder.ctx, holder.cancel = context.WithCancel(context.Background())
-	holder.Graph = graph.NewGraph(config, holder.ctx)
+	holder.Graph = graph.NewGraph(config, map[graph.NodeId]*graph.NodeState{}, holder.ctx)
 	holder.Graph.ReportSync(&graph.SyncResponse{Type: graph.SyncType_Reset.Enum()})
 	generateInit(holder.Graph, holder.Graph.ReportSync)
 }

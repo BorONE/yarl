@@ -27,7 +27,7 @@ type Graph struct {
 	ctx context.Context
 }
 
-func NewGraph(config *Config, ctx context.Context) *Graph {
+func NewGraph(config *Config, state map[NodeId]*NodeState, ctx context.Context) *Graph {
 	g := &Graph{
 		Config:        config,
 		Nodes:         make(map[NodeId]*Node),
@@ -35,7 +35,9 @@ func NewGraph(config *Config, ctx context.Context) *Graph {
 		ctx:           ctx,
 	}
 	for _, nodeConfig := range config.Nodes {
-		g.Nodes[NodeId(*nodeConfig.Id)] = NewNode(g, nodeConfig)
+		id := NodeId(*nodeConfig.Id)
+		nodeState, _ := state[id]
+		g.Nodes[id] = NewNode(g, nodeConfig, nodeState)
 	}
 	util.OnGrpcError = func(err error) {
 		log.Println("Err: ", err.Error())
@@ -142,7 +144,7 @@ func (graph *Graph) AddNewNode(nodeConfig *NodeConfig) NodeId {
 	id := uint64(nodeId)
 	nodeConfig.Id = &id
 	graph.Config.Nodes = append(graph.Config.Nodes, nodeConfig)
-	graph.Nodes[nodeId] = NewNode(graph, nodeConfig)
+	graph.Nodes[nodeId] = NewNode(graph, nodeConfig, nil)
 	return nodeId
 }
 

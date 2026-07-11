@@ -60,6 +60,7 @@ class Yarl():
     def run(self, port=8080, local=False):
         backend_port = find_free_port('yarl-backend')
         proxy_port = port if local else find_free_port('yarl-proxy')
+        port = proxy_port = find_free_port('yarl-proxy')
 
         self._patch_config('envoy.yaml', {
             ('static_resources', 'clusters', 0, 'load_assignment', 'endpoints', 0, 'lb_endpoints', 0, 'endpoint', 'address', 'socket_address'): {
@@ -83,7 +84,13 @@ class Yarl():
 
         try:
             subprocess.run(f'go build -o bin cmd/server/main.go', shell=True, cwd='backend')
-            subprocess.run(f'backend/bin --port {backend_port}', shell=True)
+            if backend_port % 10 == 0:
+                subprocess.run(f'backend/bin --port {backend_port}', shell=True)
+            else:
+                recover_backend_port = backend_port - backend_port % 10
+                assert recover_backend_port % 10 == 0
+                assert recover_backend_port // 10 == backend_port // 10
+                subprocess.run(f'backend/bin --port {backend_port} --recover-port {recover_backend_port}', shell=True)
         except KeyboardInterrupt:
             pass
 

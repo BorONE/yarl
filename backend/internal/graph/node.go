@@ -31,11 +31,14 @@ type Node struct {
 
 var EndGuard *sync.Mutex
 
-func NewNode(graph *Graph, config *NodeConfig) *Node {
+func NewNode(graph *Graph, config *NodeConfig, state *NodeState) *Node {
 	node := &Node{
 		Config: config,
 		graph:  graph,
 		state:  &NodeState_Idle{Idle: &NodeState_IdleState{}},
+	}
+	if state != nil {
+		node.state = state.State
 	}
 	return node
 }
